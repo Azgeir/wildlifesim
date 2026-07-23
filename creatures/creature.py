@@ -3,9 +3,9 @@ import random
 from enum import Enum
 from constants import (
     HEALTH, BASE_HEALTH_REGEN, 
-    ENERGY, BASE_ENERGY_REGEN, RUNNING_ENERGY_COST, ENERGY_REGEN_THRESHOLD,
+    ENERGY, BASE_ENERGY_REGEN, RUNNING_ENERGY_COST,
     SATIATION, BASE_SATIATION_DRAIN,
-    MOVEMENT_TIMER, CREATURE_ACCELERATION, WANDER_CHANCE, WANDER_MAX_VELOCITY, 
+    MOVEMENT_TIMER, CREATURE_ACCELERATION, WANDER_CHANCE,  
     RADIUS, SCREEN_HEIGHT, SCREEN_WIDTH,
     DEAD_COLOR, EATEN_COLOR,
 )
@@ -14,12 +14,13 @@ class CreatureType(Enum):
     PREY = 2
 
 class Creature():
-    def __init__(self, max_velocity, creature_type, color, x, y, velocity_threshold):
+    def __init__(self, max_velocity, position, creature_type, color):
         self.health = HEALTH
         self.max_velocity = max_velocity
+        self.wander_velocity = self.max_velocity/2
         self.velocity = pygame.math.Vector2(0,0)
         self.direction = pygame.math.Vector2(0,0)
-        self.position = pygame.math.Vector2(x, y)
+        self.position = position
         self.movement_timer = 0
         self.energy = ENERGY
         self.satiation = SATIATION
@@ -28,8 +29,9 @@ class Creature():
         self.original_color = color
         self.color = color
         self.is_alive = True
+        self.velocity_threshold = self.wander_velocity + 10
         self.debug_timer = 0
-        self.velocity_threshold = velocity_threshold
+        
 
 
     def update(self, dt, creature_list):
@@ -61,15 +63,23 @@ class Creature():
         if self.energy <= 0:
             self.stop_moving()
             self.energy = 0
-        if self.energy < ENERGY and self.velocity.length() == ENERGY_REGEN_THRESHOLD:
+        if self.energy < ENERGY and self.velocity.length() == self.velocity_threshold:
                 self.energy += energy_regen * (self.satiation/100) * dt
         if self.velocity.length() > self.velocity_threshold:
             self.energy -= RUNNING_ENERGY_COST * dt
 
         
 
-    def move(self, dt, acceleration, direction, max_velocity):
-        self.velocity += direction * acceleration * dt
+    def move(self, creature_list, dt, acceleration, direction, max_velocity):
+        creatures_in_range = self.scan_for_creatures(creature_list, RADIUS * 2.1)
+        avoidance_direction = pygame.math.Vector2(0,0)
+        for creature in creatures_in_range:
+            avoidance_direction += (self.position - creature.position)
+        if avoidance_direction.length() > 0:
+            combined_direction = direction + avoidance_direction.normalize()
+            self.velocity += combined_direction * acceleration * dt
+        else:
+            self.velocity += direction * acceleration * dt
         if self.velocity.length() > max_velocity:
             self.velocity.scale_to_length(max_velocity)
         self.position += self.velocity * dt
@@ -119,28 +129,32 @@ class Creature():
         if self.velocity.length() > 0:
             self.velocity.update(0,0)
 
-    def wander(self, dt):
+    def wander(self, creature_list, dt):
         self.movement_timer, ready = self.throttle(self.movement_timer, MOVEMENT_TIMER, 0, dt)
         if ready:
             self.stop_moving()
             new_direction = pygame.math.Vector2(1, 0).rotate(random.uniform(0, 360))
             self.direction.update(new_direction)
         else:
-            self.move(dt, CREATURE_ACCELERATION, self.direction, WANDER_MAX_VELOCITY)
+            self.move(creature_list, dt, CREATURE_ACCELERATION, self.direction, self.max_velocity/2)
 
 
     def decide_behavior(self, dt, creature_list):
         if random.random() < WANDER_CHANCE:
-            self.wander(dt)
+            self.wander(creature_list, dt)
 
-    def scan_for_creatures(self, creature_list, radius, filter_func):
+    def scan_for_creatures(self, creature_list, radius, filter_func=None):
         candidates = []
         for creature in creature_list:
             if creature is self:
                 continue
             distance = self.position.distance_to(creature.position)
-            if distance <= radius and filter_func(creature):
-                candidates.append(creature)
+        
+            if distance <= radius:
+                if filter_func is None:
+                    candidates.append(creature)
+                elif filter_func(creature):
+                    candidates.append(creature)
         return candidates
 
     def throttle(self, current, start, end, dt):

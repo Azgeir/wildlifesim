@@ -1,16 +1,17 @@
 import pygame
+import random
 from creatures.prey import Prey
 from creatures.predator import Predator
 from creatures.creature import CreatureType
-from constants import SCREEN_WIDTH, SCREEN_HEIGHT, TIME_MODIFIER
+from constants import SCREEN_WIDTH, SCREEN_HEIGHT, TIME_MODIFIER, RADIUS, PREY_RATIO, SPAWN_ATTEMPTS 
 
 def main():
     pygame.init()
     clock = pygame.time.Clock()
     creature_list = []
     dt = 0
-    creature_list.append(Prey((SCREEN_WIDTH/2), (SCREEN_HEIGHT/2)))
-    creature_list.append(Predator(SCREEN_WIDTH/3, SCREEN_HEIGHT/3))
+    spawn_indicator = 0
+    spawn_indicator = spawn_group(creature_list, spawn_indicator, 15)
     screen = pygame.display.set_mode((SCREEN_WIDTH, SCREEN_HEIGHT))
     while(True):
         for event in pygame.event.get():
@@ -34,17 +35,40 @@ def main():
         pygame.display.flip()
         dt = clock.tick(60)/1000 * TIME_MODIFIER
 
-def spawn_creature(creature_type, creature_list):
-    if creature_type == CreatureType.PREDATOR:
-        creature_list.append(Predator())
-    if creature_type == CreatureType.PREY:
-        creature_list.append(Prey())
+def spawn_creature(creature_list, spawn_indicator, position=None):
+    has_original_position = True
+    if position is None:
+        position = pygame.math.Vector2((random.uniform(RADIUS, SCREEN_WIDTH - RADIUS)), (random.uniform(RADIUS, SCREEN_HEIGHT - RADIUS)))
+        has_original_position = False
+    
+    for _ in range(SPAWN_ATTEMPTS):
+        if  is_position_free(position, creature_list, RADIUS * 2):
+            if spawn_indicator >= 1:
+                creature_list.append(Predator(position))
+                spawn_indicator -= 1
+                return spawn_indicator
+            else:
+                creature_list.append(Prey(position))
+                spawn_indicator += PREY_RATIO
+                return spawn_indicator
+        else:
+            if has_original_position:
+                position +=  pygame.math.Vector2(1,0).rotate(random.uniform(0,360)) * RADIUS
+            else:
+                position = pygame.math.Vector2((random.uniform(RADIUS, SCREEN_WIDTH - RADIUS)), (random.uniform(RADIUS, SCREEN_HEIGHT - RADIUS)))
+    return spawn_indicator
 
-
-def spawn_group(creature_type, count, creature_list):
+def spawn_group(creature_list, spawn_indicator, count):
     while count > 0:
-        spawn_creature(creature_type, creature_list)
+        spawn_indicator = spawn_creature(creature_list, spawn_indicator)
         count -= 1
+    return spawn_indicator
+
+def is_position_free(position, creature_list, min_distance):
+    for creature in creature_list:
+        if position.distance_to(creature.position) < min_distance:
+            return False
+    return True
 
 
 if __name__ == "__main__":

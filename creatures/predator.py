@@ -3,12 +3,12 @@ from constants import (
     HEALTH, SATIATION, WEIGHT_DISTANCE, WEIGHT_HEALTH, WEIGHT_SATIATION,
     PREDATOR_MAX_SPEED, PREDATOR_COLOR, PREDATOR_ATTACK_RANGE, PREDATOR_ATTACK_DAMAGE, 
     BASE_HUNTING_RADIUS, MAX_HUNTING_BONUS, PREDATOR_HUNTING_TIMER,  PREDATOR_ATTACK_TIMER,
-    CREATURE_ACCELERATION, ENERGY_VELOCITY_THRESHOLD
+    CREATURE_ACCELERATION, 
 )
 
 class Predator(Creature):
-    def __init__(self, x, y):
-        super().__init__(PREDATOR_MAX_SPEED, CreatureType.PREDATOR, PREDATOR_COLOR, x, y, ENERGY_VELOCITY_THRESHOLD)
+    def __init__(self, position):
+        super().__init__(PREDATOR_MAX_SPEED, position, CreatureType.PREDATOR, PREDATOR_COLOR)
         self.hunting_radius = BASE_HUNTING_RADIUS
         self.hunting_timer = 0
         self.attack_timer = PREDATOR_ATTACK_TIMER
@@ -45,7 +45,7 @@ class Predator(Creature):
             if ready:
                 self.bite(self.target, PREDATOR_ATTACK_DAMAGE)
         else:
-            self.move(dt, CREATURE_ACCELERATION, (self.target.position - self.position).normalize(), self.max_velocity)
+            self.move(creature_list, dt, CREATURE_ACCELERATION, (self.target.position - self.position).normalize(), self.max_velocity)
         return True
                 
     def bite(self, target, amount):

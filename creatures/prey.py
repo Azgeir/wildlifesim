@@ -5,12 +5,12 @@ from constants import (
     SATIATION, SATIATION_THRESHOLD,
     PREY_EAT_RATE, PREY_EAT_THRESHOLD, CREATURE_ACCELERATION,
     PREY_MAX_SPEED, PREY_DETECTION_RANGE, PREY_DETECTION_TIMER,
-    PREY_COLOR, ENERGY_VELOCITY_THRESHOLD, 
+    PREY_COLOR, 
 )
 
 class Prey(Creature):
-    def __init__(self,x, y):
-        super().__init__(PREY_MAX_SPEED, CreatureType.PREY, PREY_COLOR, x, y, ENERGY_VELOCITY_THRESHOLD)
+    def __init__(self, position):
+        super().__init__(PREY_MAX_SPEED, position, CreatureType.PREY, PREY_COLOR)
         self.target = None
         self.detection_timer = 0
 
@@ -59,6 +59,9 @@ class Prey(Creature):
             direction = pygame.math.Vector2(1, 0).rotate(random.uniform(0, 360))
         else:
             direction = distance_to_threat.normalize()
-        self.move(dt, CREATURE_ACCELERATION, direction, self.max_velocity)
+
+        self.move(creature_list, dt, CREATURE_ACCELERATION, direction, self.max_velocity)
+        if self.position.distance_to(self.target.position) > PREY_DETECTION_RANGE * 2:
+            self.target = None
         return True
         
