@@ -2,7 +2,7 @@ import pygame
 from creatures.prey import Prey
 from creatures.predator import Predator
 from creatures.creature import CreatureType
-from constants import SCREEN_WIDTH, SCREEN_HEIGHT
+from constants import SCREEN_WIDTH, SCREEN_HEIGHT, TIME_MODIFIER
 
 def main():
     pygame.init()
@@ -10,7 +10,7 @@ def main():
     creature_list = []
     dt = 0
     creature_list.append(Prey((SCREEN_WIDTH/2), (SCREEN_HEIGHT/2)))
-    #creature_list.append(Predator(SCREEN_WIDTH/4, SCREEN_HEIGHT/4))
+    creature_list.append(Predator(SCREEN_WIDTH/3, SCREEN_HEIGHT/3))
     screen = pygame.display.set_mode((SCREEN_WIDTH, SCREEN_HEIGHT))
     while(True):
         for event in pygame.event.get():
@@ -19,7 +19,7 @@ def main():
         screen.fill("black")
 
         for creature in creature_list:
-            creature.update(dt)
+            creature.update(dt, creature_list)
 
         for creature in creature_list:
             creature.draw(screen)
@@ -32,7 +32,7 @@ def main():
         creature_list = new_creature_list
         
         pygame.display.flip()
-        dt = clock.tick(60)/1000 
+        dt = clock.tick(60)/1000 * TIME_MODIFIER
 
 def spawn_creature(creature_type, creature_list):
     if creature_type == CreatureType.PREDATOR:
