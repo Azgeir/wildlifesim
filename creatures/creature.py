@@ -6,7 +6,7 @@ from constants import (
     ENERGY, BASE_ENERGY_REGEN, RUNNING_ENERGY_COST,
     SATIATION, BASE_SATIATION_DRAIN,
     MOVEMENT_TIMER, CREATURE_ACCELERATION, WANDER_CHANCE,  
-    RADIUS, SCREEN_HEIGHT, SCREEN_WIDTH,
+    RADIUS, SCREEN_HEIGHT, SCREEN_WIDTH, WALL_AVOID_RANGE, 
     DEAD_COLOR, EATEN_COLOR,
 )
 class CreatureType(Enum):
@@ -14,7 +14,7 @@ class CreatureType(Enum):
     PREY = 2
 
 class Creature():
-    def __init__(self, max_velocity, position, creature_type, color):
+    def __init__(self, max_velocity, position, creature_type, color, satiation):
         self.health = HEALTH
         self.max_velocity = max_velocity
         self.wander_velocity = self.max_velocity/2
@@ -23,7 +23,7 @@ class Creature():
         self.position = position
         self.movement_timer = 0
         self.energy = ENERGY
-        self.satiation = SATIATION
+        self.satiation = satiation
         self.creature_type = creature_type
         self.radius = RADIUS
         self.original_color = color
@@ -53,7 +53,7 @@ class Creature():
     def update_health(self, dt, health_regen):
         if self.satiation == 0 and self.is_alive:
             self.damage_health(health_regen * dt)
-        if self.health == 0:
+        if self.health <= 0:
             self.is_alive = False
             return
         if self.health < HEALTH:
@@ -71,24 +71,60 @@ class Creature():
         
 
     def move(self, creature_list, dt, acceleration, direction, max_velocity):
-        creatures_in_range = self.scan_for_creatures(creature_list, RADIUS * 2.1)
-        avoidance_direction = pygame.math.Vector2(0,0)
-        for creature in creatures_in_range:
-            avoidance_direction += (self.position - creature.position)
-        if avoidance_direction.length() > 0:
-            combined_direction = direction + avoidance_direction.normalize()
-            self.velocity += combined_direction * acceleration * dt
-        else:
-            self.velocity += direction * acceleration * dt
+        creatures_in_range = self.scan_for_creatures(creature_list, RADIUS * 2)
+        self.velocity += direction * acceleration * dt
+        avoidance_vector = pygame.math.Vector2(0,0)
+        #Distance up, down, left, right respectively, with push direction as second value
+        #Remember the y axis is flipped in graphics
+        distance_to_walls = [
+            (self.position.y, pygame.math.Vector2(0,1)),
+            ((SCREEN_HEIGHT - self.position.y), pygame.math.Vector2(0,-1)),
+            (self.position.x, pygame.math.Vector2(1,0)),
+            ((SCREEN_WIDTH - self.position.x),pygame.math.Vector2(-1,0))
+        ]
+        for distance in distance_to_walls:
+            if distance[0] > WALL_AVOID_RANGE:
+                continue
+            strength = (1 - (distance[0] / WALL_AVOID_RANGE)) ** 3
+            avoidance_vector += strength * distance[1] * dt
+        self.velocity += avoidance_vector
         if self.velocity.length() > max_velocity:
             self.velocity.scale_to_length(max_velocity)
-        self.position += self.velocity * dt
+        intended_position = self.position + (self.velocity * dt)
+        for creature in creatures_in_range:
+            distance_vector = intended_position - creature.position
+            distance = distance_vector.length()
+
+            if distance < RADIUS * 2:
+                if distance == 0:
+                    into_obstacle = pygame.math.Vector2(1, 0).rotate(random.uniform(0, 360))
+                else:
+                    into_obstacle = distance_vector.normalize()
+                movement = intended_position - self.position
+                radial_component = movement.dot(into_obstacle * -1)
+                if radial_component > 0:
+                    movement -= (into_obstacle * -1) * radial_component
+                    intended_position = self.position + movement
+        self.position = intended_position
+        
         if self.position.x < self.radius or self.position.x > SCREEN_WIDTH - self.radius:
             self.position.x = max(self.radius, min(self.position.x, SCREEN_WIDTH - self.radius))
             self.velocity.x = 0
         if self.position.y < self.radius or self.position.y > SCREEN_HEIGHT - self.radius:
             self.position.y = max(self.radius, min(self.position.y, SCREEN_HEIGHT - self.radius))
             self.velocity.y = 0
+
+
+        # avoidance_direction = pygame.math.Vector2(0,0)
+        # for creature in creatures_in_range:
+        #     creature_direction = self.position - creature.position
+        #     if creature_direction.length() > 0:
+        #         strength = (1 - (creature_direction.length() / (RADIUS * 2.1))) ** 2
+        #         creature_direction = creature_direction.normalize()
+        #         avoidance_direction += creature_direction * strength
+        # if avoidance_direction.length() > 1.0:
+        #     avoidance_direction.scale_to_length(1.0)
+        # combined_direction = direction + (avoidance_direction * 8)
 
 
     def draw(self, screen):

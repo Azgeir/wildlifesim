@@ -3,7 +3,7 @@ import random
 from creatures.prey import Prey
 from creatures.predator import Predator
 from creatures.creature import CreatureType
-from constants import SCREEN_WIDTH, SCREEN_HEIGHT, TIME_MODIFIER, RADIUS, PREY_RATIO, SPAWN_ATTEMPTS 
+from constants import SCREEN_WIDTH, SCREEN_HEIGHT, TIME_MODIFIER, RADIUS, PREY_RATIO, SPAWN_ATTEMPTS, MAX_CREATURES
 
 def main():
     pygame.init()
@@ -11,7 +11,7 @@ def main():
     creature_list = []
     dt = 0
     spawn_indicator = 0
-    spawn_indicator = spawn_group(creature_list, spawn_indicator, 15)
+    spawn_indicator = spawn_group(creature_list, spawn_indicator, MAX_CREATURES)
     screen = pygame.display.set_mode((SCREEN_WIDTH, SCREEN_HEIGHT))
     while(True):
         for event in pygame.event.get():
@@ -28,10 +28,15 @@ def main():
         new_creature_list = []
         for creature in creature_list:
             if not creature.is_alive and creature.satiation <= 0:
+                if creature.creature_type == CreatureType.PREDATOR:
+                    spawn_indicator += 1
+                else:
+                    spawn_indicator -= PREY_RATIO
                 continue
             new_creature_list.append(creature)
         creature_list = new_creature_list
-        
+        if len(creature_list) < MAX_CREATURES:
+            spawn_group(creature_list, spawn_indicator, MAX_CREATURES - len(creature_list))
         pygame.display.flip()
         dt = clock.tick(60)/1000 * TIME_MODIFIER
 

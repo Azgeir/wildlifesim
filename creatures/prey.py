@@ -10,7 +10,7 @@ from constants import (
 
 class Prey(Creature):
     def __init__(self, position):
-        super().__init__(PREY_MAX_SPEED, position, CreatureType.PREY, PREY_COLOR)
+        super().__init__(PREY_MAX_SPEED, position, CreatureType.PREY, PREY_COLOR, SATIATION)
         self.target = None
         self.detection_timer = 0
 
