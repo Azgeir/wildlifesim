@@ -3,7 +3,7 @@ SCREEN_WIDTH = 1280
 SCREEN_HEIGHT = 720
 
 #This modifies how quickly the sim runs
-TIME_MODIFIER = 5
+TIME_MODIFIER = 1
 
 RADIUS = 10
 PREY_COLOR = (0, 255, 0)
